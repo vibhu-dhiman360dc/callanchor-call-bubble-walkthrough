@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>360 CallAnchor — Call bubble is optional</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #6b7280;
+      --faint: #9ca3af;
+      --line: #e5e7eb;
+      --line-strong: #d1d5db;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
+    h1 { font-size: 24px; line-height: 1.25; font-weight: 650; margin: 0 0 8px; }
+    h2 { font-size: 18px; line-height: 1.3; font-weight: 650; margin: 0 0 8px; }
+    h3 { font-size: 15px; line-height: 1.3; font-weight: 650; margin: 14px 0 4px; }
+    p { margin: 0; }
+    .lead { max-width: 68ch; }
+    .stats { display: flex; gap: 28px; margin: 22px 0 16px; }
+    .stat b { display: block; font-size: 20px; font-weight: 650; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .stat.ok b { color: #166534; }
+    .stat.warn b { color: #9a3412; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .pill, .ghost {
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+    }
+    .pill.on { background: var(--ink); color: white; border-color: var(--ink); }
+    .ghost { background: transparent; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 28px;
+      align-items: start;
+    }
+    .phone-col { position: sticky; top: 16px; }
+    .caption { margin-top: 8px; color: var(--muted); font-size: 12px; }
+    .phone {
+      width: 340px;
+      height: 700px;
+      background: white;
+      border: 1px solid var(--line-strong);
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #f9fafb;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .status .back {
+      border: 1px solid var(--line-strong);
+      background: white;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .status .lte { color: var(--faint); font-weight: 500; font-size: 12px; }
+    .screen { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; background: white; }
+    .scroll { flex: 1; min-height: 0; overflow: auto; }
+    .appbar { padding: 12px 16px; border-bottom: 1px solid var(--line); background: #f9fafb; }
+    .appbar .brand { color: var(--muted); font-size: 12px; }
+    .appbar .title { font-weight: 650; }
+    .pad { padding: 16px; }
+    .banner {
+      background: var(--blue-soft);
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .banner b { display: block; font-size: 13px; }
+    .banner span { display: block; color: #1e3a8a; font-size: 13px; margin-top: 2px; }
+    .person {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .person b { display: block; }
+    .person span { color: var(--muted); font-size: 13px; }
+    .call-btn, .primary, .secondary, .choice { border-radius: 12px; font-weight: 650; }
+    .call-btn, .primary { background: var(--blue); color: white; border: none; }
+    .call-btn { padding: 8px 12px; font-size: 13px; }
+    .primary, .secondary { width: 100%; height: 44px; font-size: 14px; }
+    .secondary { background: white; border: 1px solid var(--line-strong); }
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: flex;
+      align-items: center;
+      padding: 16px;
+    }
+    .dialog {
+      width: 100%;
+      max-height: 100%;
+      overflow: auto;
+      background: white;
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .dialog h2 { font-size: 16px; }
+    .dialog p { font-size: 13px; margin-top: 8px; }
+    .dialog .warn { font-weight: 650; }
+    .dialog .primary, .dialog .secondary { margin-top: 12px; }
+    .rule { height: 1px; background: var(--line); border: 0; margin: 14px 0 10px; }
+    .check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+    .check input { margin-top: 2px; }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .settings-copy { padding: 20px 16px; }
+    .settings-copy h2 { font-size: 16px; }
+    .settings-copy p { margin-top: 8px; font-size: 14px; }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px;
+    }
+    .switch-row span { display: block; color: var(--muted); font-size: 13px; font-weight: 450; }
+    .switch {
+      width: 44px;
+      height: 26px;
+      border: none;
+      border-radius: 999px;
+      background: #d1d5db;
+      position: relative;
+      flex: none;
+    }
+    .switch.on { background: var(--blue); }
+    .switch i {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      display: block;
+    }
+    .switch.on i { left: 21px; }
+    .call {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      padding: 28px 16px 16px;
+      background: #f9fafb;
+    }
+    .call .who { font-size: 18px; font-weight: 650; margin-top: 4px; }
+    .call .timer { font-size: 24px; font-weight: 650; margin-top: 16px; }
+    .call .end { margin-top: auto; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .tab {
+      position: absolute;
+      right: 0;
+      top: 150px;
+      width: 52px;
+      border: 1px solid var(--line-strong);
+      border-right: none;
+      border-radius: 16px 0 0 16px;
+      background: white;
+      padding: 10px 6px;
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .tab b { display: block; font-size: 12px; margin-top: 4px; }
+    .sheet {
+      position: absolute;
+      inset: 0;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .sheet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px 0;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .sheet-top button { border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .form-head { display: flex; justify-content: space-between; gap: 8px; }
+    .badge {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 650;
+      height: fit-content;
+    }
+    label.field { font-size: 12px; font-weight: 650; display: block; margin-bottom: 6px; }
+    select, textarea, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: white;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .choices { display: flex; gap: 8px; }
+    .choice {
+      flex: 1;
+      padding: 8px 10px;
+      background: white;
+      border: 1px solid var(--line-strong);
+      font-size: 13px;
+    }
+    .choice.on { background: var(--blue); color: white; border-color: var(--blue); }
+    .err { color: var(--danger); font-size: 12px; }
+    .notif-label { padding: 14px 16px 8px; color: var(--muted); font-size: 12px; }
+    .notif {
+      display: block;
+      width: calc(100% - 24px);
+      margin: 0 12px;
+      text-align: left;
+      background: white;
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .notif .brand { color: var(--muted); font-size: 12px; }
+    .notif b { display: block; margin: 2px 0; }
+    .notif span { color: var(--muted); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; background: white; border: 1px solid var(--line); margin-top: 8px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+    th { font-size: 12px; color: var(--muted); font-weight: 650; background: #f9fafb; }
+    tr:last-child td { border-bottom: none; }
+    .section { margin-top: 28px; }
+    .fine { margin-top: 8px; color: var(--muted); font-size: 12px; }
+    .why p + p { margin-top: 8px; color: var(--muted); }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .phone-col { position: static; }
+      .phone { width: min(340px, 100%); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Call bubble is optional</h1>
+    <p class="lead">After login, ask once for Display over other apps. That permission only draws the bubble. Call detection, call logs, recording, and disposition keep running when it stays off.</p>
+    <div class="stats" id="stats"></div>
+    <div class="controls" id="controls"></div>
+    <div class="layout">
+      <div>
+        <section id="notes"></section>
+        <div class="why section">
+          <h2>Why the checkbox exists</h2>
+          <p>Allowed and unavailable look the same to the app. Both come back as permission off. The app cannot read the “Feature not available” page, and a memory check does not catch it. The Poco that hid the switch is not a low-memory phone. A 6 GB phone can hide it too.</p>
+          <p>The checkbox is the person telling us the settings page had no switch. Until they press one of the two buttons, this dialog stays. Back and taps outside do not close it.</p>
+        </div>
+      </div>
+      <div class="phone-col">
+        <div class="phone">
+          <div class="status">
+            <span>1:02</span>
+            <button class="back" type="button" data-action="back">Back</button>
+            <span class="lte">LTE</span>
+          </div>
+          <div class="screen" id="screen"></div>
+        </div>
+        <p class="caption" id="caption"></p>
+      </div>
+    </div>
+    <section class="section">
+      <h2>What does not change</h2>
+      <table>
+        <thead>
+          <tr><th></th><th>Bubble allowed</th><th>Bubble off</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Call detection</td><td>On, from the phone permission</td><td>On, from the phone permission</td></tr>
+          <tr><td>Call logs and recording</td><td>On</td><td>On</td></tr>
+          <tr><td>During the call</td><td>Bubble on the dialer</td><td>Nothing drawn over the call</td></tr>
+          <tr><td>Disposition</td><td>Current form, on the bubble</td><td>Current form, inside the app</td></tr>
+          <tr><td>How disposition opens</td><td>The bubble, as it does today</td><td>A notification after the call</td></tr>
+        </tbody>
+      </table>
+      <p class="fine">Walkthrough of the agreed approach. Open this file in any browser. The Android app is unchanged.</p>
+    </section>
+  </main>
+  <script>
+    const outcomes = [
+      { value: "interested", label: "Interested" },
+      { value: "callback", label: "Callback" },
+      { value: "not-interested", label: "Not interested" },
+      { value: "wrong-number", label: "Wrong number" }
+    ];
+    const initial = {
+      step: "dialog",
+      phoneKind: "hidden",
+      granted: false,
+      markedUnavailable: false,
+      returnedWithoutGrant: false,
+      boxChecked: false,
+      dismissAttempt: false,
+      bubbleOpen: false,
+      callEnded: false,
+      callType: "business",
+      outcome: "",
+      notes: "",
+      followUp: "",
+      saved: false,
+      outcomeError: false
+    };
+    const state = Object.assign({}, initial);
+
+    function bubbleOn() { return state.granted && !state.markedUnavailable; }
+    function patch(partial) { Object.assign(state, partial); render(); }
+    function reset(kind) {
+      const phoneKind = kind || state.phoneKind;
+      Object.keys(initial).forEach(function (key) { state[key] = initial[key]; });
+      state.phoneKind = phoneKind;
+      render();
+    }
+    function returnFromSettings() {
+      if (state.granted) {
+        patch({ step: "home", markedUnavailable: false, returnedWithoutGrant: false, dismissAttempt: false, bubbleOpen: false, callEnded: false });
+        return;
+      }
+      patch({ step: "dialog", granted: false, markedUnavailable: false, returnedWithoutGrant: true, dismissAttempt: false });
+    }
+    function onBack() {
+      if (state.step === "dialog") { patch({ dismissAttempt: true }); return; }
+      if (state.step === "settings") { returnFromSettings(); return; }
+      if (state.step === "notification") { patch({ step: "call", callEnded: false, bubbleOpen: false }); return; }
+      if (state.step === "disposition") { patch({ step: "notification" }); return; }
+      if (state.step === "call" && state.bubbleOpen) patch({ bubbleOpen: false });
+    }
+    function endCall() {
+      if (bubbleOn()) patch({ callEnded: true, bubbleOpen: true, step: "call" });
+      else patch({ callEnded: true, bubbleOpen: false, step: "notification" });
+    }
+    function saveDisposition() {
+      if (state.callType === "business" && !state.outcome) { patch({ outcomeError: true }); return; }
+      patch({ saved: true, outcomeError: false, step: "home", bubbleOpen: false, callEnded: false });
+    }
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, function (ch) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+      });
+    }
+    function outcomeLabel(value) {
+      const found = outcomes.find(function (item) { return item.value === value; });
+      return found ? found.label : "Saved";
+    }
+    function hint() {
+      const bubble = bubbleOn();
+      if (state.step === "dialog" && state.dismissAttempt) {
+        return { title: "The dialog stays open", body: "Back and a tap outside are not exits. The only exits are Enable, once the permission is actually on, and Not available on this device.", action: "Press Enable, or tick the box and press Not available on this device." };
+      }
+      if (state.step === "dialog" && state.returnedWithoutGrant) {
+        return { title: "They came back, and it is still off", body: "The settings page did not grant the permission. The app still cannot tell a skipped switch from a missing one, so the dialog is still here.", action: "Tick the box, then press Not available on this device. Or open settings again and turn it on." };
+      }
+      if (state.step === "dialog") {
+        return { title: "Right after login", body: "One button opens the system page. The checkbox is for the phone that shows Feature not available and has no switch. The second button appears only after the box is ticked.", action: "Press Enable. This phone is set to the page with no switch. Change the choice above to try a phone that has a switch." };
+      }
+      if (state.step === "settings" && state.phoneKind === "hidden") {
+        return { title: "The system page has no switch", body: "This is the Poco case. The page says the feature was turned off because it slows the phone. There is nothing to turn on. The app never sees this text.", action: "Press Back. You return to the same dialog." };
+      }
+      if (state.step === "settings") {
+        return { title: "The system page has a switch", body: "Turn it on and the bubble works as it does today. Leave it off and the dialog is still there when you come back.", action: "Turn the switch on or leave it off, then press Back." };
+      }
+      if (state.step === "home" && bubble) {
+        return { title: "The bubble is on", body: "Call monitoring was never waiting on this permission. The bubble will sit on the dialer, and disposition stays on the bubble.", action: "Call Priya Sharma, then open the tab on the right edge of the call." };
+      }
+      if (state.step === "home") {
+        return {
+          title: "The bubble stays hidden",
+          body: state.saved ? "The disposition was saved from the same form the bubble uses. Monitoring did not stop." : "They confirmed this phone cannot show the bubble. Calls are still tracked. After the call, a notification opens disposition inside the app.",
+          action: state.saved ? "Call Priya Sharma again if you want to replay it, or start over." : "Call Priya Sharma. The call screen has no CallAnchor UI on it."
+        };
+      }
+      if (state.step === "call" && bubble) {
+        return {
+          title: state.callEnded ? "The call ended" : "The call is up, with the bubble",
+          body: "The tab on the right is the bubble. The form on it is the disposition we already ship. Missing this permission is the only reason that tab would be absent.",
+          action: state.bubbleOpen ? "Fill the form and press Save Interaction. Personal calls use Continue, as they do today." : "Open the tab, or press End call. Ending the call opens the same form."
+        };
+      }
+      if (state.step === "call") {
+        return { title: "The call is up, with no bubble", body: "Nothing is drawn over the dialer. The phone permission is still tracking the call. Recording and the call log are unchanged.", action: "Press End call. The next screen is the notification, not a bubble." };
+      }
+      if (state.step === "notification") {
+        return { title: "Disposition opens from a notification", body: "The call is over. CallAnchor did not cover the dialer. The notification brings them into the app for the same disposition form.", action: "Tap the notification." };
+      }
+      return { title: "Same disposition, inside the app", body: "Call type, outcome, notes, follow-up, and Save Interaction match the bubble. Personal calls are not logged and use Continue.", action: "Save the interaction. Back returns to the notification if you want to show that step again." };
+    }
+    function caption() {
+      const bubble = bubbleOn();
+      if (state.step === "dialog") return "Dialog after login. It does not close from Back or a tap outside.";
+      if (state.step === "settings" && state.phoneKind === "hidden") return "System settings. No switch. The app cannot read this message.";
+      if (state.step === "settings") return "System settings. The switch is the only signal the app gets back.";
+      if (state.step === "call" && !bubble) return "Phone call only. CallAnchor is tracking it in the background.";
+      if (state.step === "call" && state.bubbleOpen) return "Current bubble form. Same fields as the in-app screen.";
+      if (state.step === "call") return "Bubble tab on the dialer. Tap it for disposition.";
+      if (state.step === "notification") return "After the call. Tap it to open disposition in the app.";
+      if (state.step === "disposition") return "Inside the app. Same form as the bubble.";
+      if (bubble) return "Bubble allowed. The next call uses today’s overlay.";
+      return "Bubble off. The next call is tracked, then disposition opens from the notification.";
+    }
+    function personRow(name, detail, action) {
+      return '<div class="person"><div><b>' + esc(name) + '</b><span>' + esc(detail) + '</span></div>' +
+        (action ? '<button class="call-btn" type="button" data-action="' + action + '">Call</button>' : '') + '</div>';
+    }
+    function dispositionForm() {
+      const personal = state.callType === "personal";
+      const options = '<option value="">Select outcome</option>' + outcomes.map(function (item) {
+        return '<option value="' + item.value + '"' + (state.outcome === item.value ? " selected" : "") + ">" + item.label + "</option>";
+      }).join("");
+      return '<div class="form"><div class="form-head"><div><b>Priya Sharma</b><div class="muted">1:02 PM · 2 min 14 sec</div></div><span class="badge">Outgoing</span></div>' +
+        '<div><label class="field">CALL TYPE</label><div class="choices">' +
+        '<button class="choice' + (personal ? " on" : "") + '" type="button" data-action="personal">Personal</button>' +
+        '<button class="choice' + (!personal ? " on" : "") + '" type="button" data-action="business">Business</button></div></div>' +
+        (personal
+          ? '<p class="hint">Personal calls are not logged. Tap continue to dismiss.</p>'
+          : '<div><label class="field" for="outcome">Outcome</label><select id="outcome">' + options + "</select>" +
+            (state.outcomeError ? '<div class="err">Choose an outcome to save.</div>' : "") + "</div>" +
+            '<div><label class="field" for="notes">Notes</label><textarea id="notes" placeholder="Summary of the conversation...">' + esc(state.notes) + "</textarea></div>" +
+            '<div><label class="field" for="follow">Schedule follow-up</label><input id="follow" type="text" placeholder="Date and time" value="' + esc(state.followUp) + '"></div>') +
+        '<button class="primary" type="button" data-action="save">' + (personal ? "Continue" : "Save Interaction") + "</button></div>";
+    }
+    function homeHtml() {
+      const decided = state.step === "home";
+      const bubble = bubbleOn();
+      const detail = state.saved
+        ? (state.callType === "personal" ? "Personal, not logged" : "Saved · " + outcomeLabel(state.outcome))
+        : "Today · not logged yet";
+      const banner = decided
+        ? '<div class="banner"><b>' + (bubble ? "Call bubble is on" : "Call bubble is off") + "</b><span>" +
+          (bubble ? "It will show on the dialer during a call." : "Calls are still tracked. After a call, disposition opens from a notification.") +
+          "</span></div>"
+        : "";
+      return '<div class="scroll"><div class="appbar"><div class="brand">360 CallAnchor</div><div class="title">Calls</div></div><div class="pad">' +
+        banner + personRow("Priya Sharma", detail, decided ? "call" : "") +
+        personRow("Rahul Mehta", "Yesterday · Interested", "") +
+        personRow("Anita Das", "Yesterday · Callback", "") + "</div></div>";
+    }
+    function dialogHtml() {
+      return homeHtml() +
+        '<div class="scrim" data-scrim="1"><div class="dialog" data-dialog="1">' +
+        "<h2>Display over other apps</h2>" +
+        "<p>This is for the 360 CallAnchor Call banner and to save call disposition without opening the app. Call detection, call logs, recording, and disposition work without it.</p>" +
+        (state.returnedWithoutGrant ? '<p class="warn">Still not allowed. Enable it, or confirm it is not on this phone.</p>' : "") +
+        '<button class="primary" type="button" data-action="enable">Enable</button><hr class="rule">' +
+        '<label class="check"><input id="check" type="checkbox"' + (state.boxChecked ? " checked" : "") + ">This feature is not available on my phone</label>" +
+        '<p class="hint">Tick this if the settings page has no switch.</p>' +
+        (state.boxChecked ? '<button class="secondary" type="button" data-action="unavailable">Not available on this device</button>' : "") +
+        '<p class="hint">' + (state.dismissAttempt ? "Back and taps outside will not close this." : "This stays open until you enable it, or confirm it is not on this phone.") + "</p></div></div>";
+    }
+    function settingsHtml() {
+      const body = state.phoneKind === "hidden"
+        ? '<div class="settings-copy"><h2>Feature not available</h2><p>This feature has been turned off because it slows down your phone.</p></div>'
+        : '<div class="switch-row"><div><b>360 CallAnchor</b><span>Allow display over other apps</span></div>' +
+          '<button class="switch' + (state.granted ? " on" : "") + '" type="button" data-action="grant" aria-label="Allow display over other apps"><i></i></button></div>' +
+          '<p class="hint" style="padding:0 16px">Shows the call bubble on the dialer.</p>';
+      return '<div class="scroll"><div class="appbar"><div class="brand">Settings</div><div class="title">Display over other apps</div></div>' + body + "</div>";
+    }
+    function callHtml() {
+      const bubble = bubbleOn();
+      let extra = "";
+      if (bubble && !state.bubbleOpen) extra = '<button class="tab" type="button" data-action="open-bubble">360<b>1</b></button>';
+      if (bubble && state.bubbleOpen) {
+        extra = '<div class="sheet"><div class="sheet-top"><span>Disposition</span><button type="button" data-action="close-bubble">Collapse</button></div><div class="scroll">' + dispositionForm() + "</div></div>";
+      }
+      return '<div class="call"><div class="muted">' + (state.callEnded ? "Call ended" : "Outgoing") + '</div><div class="who">Priya Sharma</div><div class="muted">+91 98450 11233</div><div class="timer">02:14</div><div class="end"><button class="secondary" type="button" data-action="end">End call</button></div></div>' + extra;
+    }
+    function notificationHtml() {
+      return '<div class="notif-label">Notifications</div><button class="notif" type="button" data-action="open-notification"><div class="brand">360 CallAnchor</div><b>Call Disposition</b><span>Priya Sharma · 2 min 14 sec · Outgoing. Opens in the app.</span></button>';
+    }
+    function screenHtml() {
+      if (state.step === "settings") return settingsHtml();
+      if (state.step === "call") return callHtml();
+      if (state.step === "notification") return notificationHtml();
+      if (state.step === "disposition") return '<div class="scroll"><div class="appbar"><div class="brand">360 CallAnchor</div><div class="title">Disposition</div></div>' + dispositionForm() + "</div>";
+      if (state.step === "dialog") return dialogHtml();
+      return homeHtml();
+    }
+    function render() {
+      const bubble = bubbleOn();
+      const asking = state.step === "dialog" || state.step === "settings";
+      const bubbleStat = asking ? "Asking" : bubble ? "On" : "Off";
+      const bubbleClass = bubbleStat === "On" ? "ok" : bubbleStat === "Off" ? "warn" : "";
+      const dispositionStat = bubble ? "On the bubble" : state.markedUnavailable ? "In the app" : "Waiting";
+      document.getElementById("stats").innerHTML =
+        '<div class="stat ' + bubbleClass + '"><b>' + bubbleStat + '</b><span>Call bubble</span></div>' +
+        '<div class="stat ok"><b>On</b><span>Call monitoring</span></div>' +
+        '<div class="stat"><b>' + dispositionStat + '</b><span>Disposition</span></div>';
+      document.getElementById("controls").innerHTML =
+        '<button class="pill' + (state.phoneKind === "hidden" ? " on" : "") + '" type="button" data-action="kind-hidden">Phone hides the switch</button>' +
+        '<button class="pill' + (state.phoneKind === "switch" ? " on" : "") + '" type="button" data-action="kind-switch">Phone has a switch</button>' +
+        '<button class="ghost" type="button" data-action="reset">Start over</button>';
+      const step = hint();
+      document.getElementById("notes").innerHTML =
+        "<h2>This step</h2><p><b>" + esc(step.title) + '</b></p><p style="margin-top:8px">' + esc(step.body) + '</p><h3>Try this</h3><p class="hint" style="font-size:14px">' + esc(step.action) + "</p>";
+      const focus = document.activeElement;
+      const focusId = focus && focus.id;
+      const caret = focus && typeof focus.selectionStart === "number" ? focus.selectionStart : null;
+      document.getElementById("screen").innerHTML = screenHtml();
+      document.getElementById("caption").textContent = caption();
+      if (focusId) {
+        const next = document.getElementById(focusId);
+        if (next) {
+          next.focus();
+          if (caret !== null && next.setSelectionRange) next.setSelectionRange(caret, caret);
+        }
+      }
+    }
+
+    document.body.addEventListener("click", function (event) {
+      const screen = document.getElementById("screen");
+      if (screen.contains(event.target) && event.target.closest("[data-scrim]") && !event.target.closest("[data-dialog]") && !event.target.closest("[data-action]")) {
+        patch({ dismissAttempt: true });
+        return;
+      }
+      const el = event.target.closest("[data-action]");
+      if (!el) return;
+      const action = el.dataset.action;
+      if (action === "back") onBack();
+      else if (action === "kind-hidden") reset("hidden");
+      else if (action === "kind-switch") reset("switch");
+      else if (action === "reset") reset();
+      else if (action === "enable") patch({ step: "settings", dismissAttempt: false });
+      else if (action === "unavailable") patch({ step: "home", granted: false, markedUnavailable: true, returnedWithoutGrant: false, dismissAttempt: false, bubbleOpen: false, callEnded: false });
+      else if (action === "grant") patch({ granted: !state.granted });
+      else if (action === "call") patch({ step: "call", callEnded: false, bubbleOpen: false });
+      else if (action === "end") endCall();
+      else if (action === "open-bubble") patch({ bubbleOpen: true });
+      else if (action === "close-bubble") patch({ bubbleOpen: false });
+      else if (action === "open-notification") patch({ step: "disposition", bubbleOpen: false });
+      else if (action === "personal") patch({ callType: "personal", outcomeError: false });
+      else if (action === "business") patch({ callType: "business", outcomeError: false });
+      else if (action === "save") saveDisposition();
+    });
+    document.body.addEventListener("change", function (event) {
+      if (event.target.id === "check") patch({ boxChecked: event.target.checked });
+      if (event.target.id === "outcome") patch({ outcome: event.target.value, outcomeError: false });
+    });
+    document.body.addEventListener("input", function (event) {
+      if (event.target.id === "notes") state.notes = event.target.value;
+      if (event.target.id === "follow") state.followUp = event.target.value;
+    });
+    render();
+  </script>
+</body>
+</html>
